@@ -6,6 +6,7 @@ Permission rules:
   - member role: can only see tasks they created or are assigned to;
                  can create tasks; can edit/delete only tasks they created.
 """
+
 import logging
 from typing import Annotated
 
@@ -24,7 +25,9 @@ router = APIRouter(prefix="/api/tasks", tags=["tasks"])
 
 
 def _task_to_out(task: Task) -> TaskOut:
-    assigned = [AssignedUser(id=m.user.id, username=m.user.username) for m in task.members]
+    assigned = [
+        AssignedUser(id=m.user.id, username=m.user.username) for m in task.members
+    ]
     return TaskOut(
         id=task.id,
         title=task.title,
@@ -46,7 +49,9 @@ async def _get_task_or_404(task_id: int, db: AsyncSession) -> Task:
     )
     task = result.scalar_one_or_none()
     if not task:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Task not found")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Task not found"
+        )
     return task
 
 
@@ -56,7 +61,9 @@ def _check_task_access(task: Task, user: User) -> None:
         return
     is_assigned = any(m.user_id == user.id for m in task.members)
     if task.creator_id != user.id and not is_assigned:
-        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Access denied")
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="Access denied"
+        )
 
 
 def _check_task_edit(task: Task, user: User) -> None:
@@ -71,6 +78,7 @@ def _check_task_edit(task: Task, user: User) -> None:
 
 
 # ── List ─────────────────────────────────────────────────────────────────────
+
 
 @router.get("", response_model=list[TaskOut])
 async def list_tasks(
@@ -90,7 +98,9 @@ async def list_tasks(
 
     if current_user.role != UserRole.owner:
         # tasks created by user OR user is a member
-        assigned_subq = select(TaskMember.task_id).where(TaskMember.user_id == current_user.id)
+        assigned_subq = select(TaskMember.task_id).where(
+            TaskMember.user_id == current_user.id
+        )
         query = query.where(
             or_(Task.creator_id == current_user.id, Task.id.in_(assigned_subq))
         )
@@ -105,6 +115,7 @@ async def list_tasks(
 
 
 # ── Create ────────────────────────────────────────────────────────────────────
+
 
 @router.post("", response_model=TaskOut, status_code=status.HTTP_201_CREATED)
 async def create_task(
@@ -142,6 +153,7 @@ async def create_task(
 
 # ── Read ──────────────────────────────────────────────────────────────────────
 
+
 @router.get("/{task_id}", response_model=TaskOut)
 async def get_task(
     task_id: int,
@@ -154,6 +166,7 @@ async def get_task(
 
 
 # ── Update ────────────────────────────────────────────────────────────────────
+
 
 @router.put("/{task_id}", response_model=TaskOut)
 async def update_task(
@@ -202,6 +215,7 @@ async def update_task(
 
 
 # ── Delete ────────────────────────────────────────────────────────────────────
+
 
 @router.delete("/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_task(

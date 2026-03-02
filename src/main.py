@@ -7,6 +7,7 @@ On startup:
      - admin / admin123  (role: owner)
      - alice  / alice123 (role: member)
 """
+
 import logging
 
 from fastapi import FastAPI
@@ -51,7 +52,7 @@ app.include_router(users.router)
 async def on_startup() -> None:
     # Create tables
     async with engine.begin() as conn:
-        await conn.run_sync(Base.metadata.create_all)    
+        await conn.run_sync(Base.metadata.create_all)
         logger.info("Database tables created / verified.")
 
     # Seed default users
@@ -59,13 +60,30 @@ async def on_startup() -> None:
 
     async with AsyncSessionLocal() as db:
         seed_users = [
-            {"username": "admin", "email": "admin@taskmanager.local", "password": "admin123", "role": UserRole.owner},
-            {"username": "alice", "email": "alice@taskmanager.local", "password": "alice123", "role": UserRole.member},
-            {"username": "bob",   "email": "bob@taskmanager.local",   "password": "bob123",   "role": UserRole.member},
+            {
+                "username": "admin",
+                "email": "admin@taskmanager.local",
+                "password": "admin123",
+                "role": UserRole.owner,
+            },
+            {
+                "username": "alice",
+                "email": "alice@taskmanager.local",
+                "password": "alice123",
+                "role": UserRole.member,
+            },
+            {
+                "username": "bob",
+                "email": "bob@taskmanager.local",
+                "password": "bob123",
+                "role": UserRole.member,
+            },
         ]
         for data in seed_users:
-            result = await db.execute(select(User).where(User.username == data["username"]))
-            if not result.scalar_one_or_none():                    
+            result = await db.execute(
+                select(User).where(User.username == data["username"])
+            )
+            if not result.scalar_one_or_none():
                 db.add(
                     User(
                         username=data["username"],
@@ -74,7 +92,9 @@ async def on_startup() -> None:
                         role=data["role"],
                     )
                 )
-                logger.info("Seeded user: %s (%s)", data["username"], data["role"].value)
+                logger.info(
+                    "Seeded user: %s (%s)", data["username"], data["role"].value
+                )
         await db.commit()
 
 

@@ -1,6 +1,7 @@
 """
 FastAPI dependencies shared across routers.
 """
+
 import logging
 
 from fastapi import Depends, HTTPException, status

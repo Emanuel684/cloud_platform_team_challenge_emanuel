@@ -3,6 +3,7 @@ Authentication router.
 
 POST /api/auth/login  — accepts form data (username + password) and returns JWT.
 """
+
 import logging
 
 from fastapi import APIRouter, Depends, HTTPException, status

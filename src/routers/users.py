@@ -1,6 +1,7 @@
 """
 Users router — allows listing users (for task assignment UI).
 """
+
 from fastapi import APIRouter, Depends
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -25,6 +26,8 @@ async def list_users(
     db: AsyncSession = Depends(get_db),
 ) -> list[UserOut]:
     """List all active users. Used by the frontend for task assignment."""
-    result = await db.execute(select(User).where(User.is_active == True).order_by(User.username))
+    result = await db.execute(
+        select(User).where(User.is_active == True).order_by(User.username)
+    )
     users = result.scalars().all()
     return [UserOut.model_validate(u) for u in users]

@@ -7,6 +7,7 @@ Design decisions:
 - TaskMember is a join table that assigns users to tasks (task assignment feature).
 - Task.status uses a plain string with a CHECK-like enum enforced at the app layer.
 """
+
 import enum
 from datetime import datetime, timezone
 
@@ -43,8 +44,12 @@ class User(Base):
     __tablename__ = "users"
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
-    username: Mapped[str] = mapped_column(String(64), unique=True, index=True, nullable=False)
-    email: Mapped[str] = mapped_column(String(255), unique=True, index=True, nullable=False)
+    username: Mapped[str] = mapped_column(
+        String(64), unique=True, index=True, nullable=False
+    )
+    email: Mapped[str] = mapped_column(
+        String(255), unique=True, index=True, nullable=False
+    )
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
     role: Mapped[UserRole] = mapped_column(
         Enum(UserRole, name="userrole"), default=UserRole.member, nullable=False
@@ -75,8 +80,12 @@ class Task(Base):
     status: Mapped[TaskStatus] = mapped_column(
         Enum(TaskStatus, name="taskstatus"), default=TaskStatus.todo, nullable=False
     )
-    due_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    creator_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    due_date: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
+    creator_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id"), nullable=False, index=True
+    )
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )
@@ -85,7 +94,9 @@ class Task(Base):
     )
 
     # Relationships
-    creator: Mapped["User"] = relationship("User", back_populates="owned_tasks", foreign_keys=[creator_id])
+    creator: Mapped["User"] = relationship(
+        "User", back_populates="owned_tasks", foreign_keys=[creator_id]
+    )
     members: Mapped[list["TaskMember"]] = relationship(
         "TaskMember", back_populates="task", cascade="all, delete-orphan"
     )
@@ -101,8 +112,12 @@ class TaskMember(Base):
     __table_args__ = (UniqueConstraint("task_id", "user_id", name="uq_task_member"),)
 
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
-    task_id: Mapped[int] = mapped_column(ForeignKey("tasks.id"), nullable=False, index=True)
-    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False, index=True)
+    task_id: Mapped[int] = mapped_column(
+        ForeignKey("tasks.id"), nullable=False, index=True
+    )
+    user_id: Mapped[int] = mapped_column(
+        ForeignKey("users.id"), nullable=False, index=True
+    )
     assigned_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )

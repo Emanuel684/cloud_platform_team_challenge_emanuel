@@ -4,6 +4,7 @@ Authentication utilities: password hashing and JWT token handling.
 Uses bcrypt directly instead of passlib — passlib is unmaintained and
 incompatible with bcrypt >= 4.1 (missing __about__ attribute).
 """
+
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
@@ -22,7 +23,9 @@ def verify_password(plain: str, hashed: str) -> bool:
 
 def create_access_token(subject: str | int, role: str) -> str:
     """Create a signed JWT for the given user id and role."""
-    expire = datetime.now(timezone.utc) + timedelta(minutes=settings.access_token_expire_minutes)
+    expire = datetime.now(timezone.utc) + timedelta(
+        minutes=settings.access_token_expire_minutes
+    )
     payload = {
         "sub": str(subject),
         "role": role,

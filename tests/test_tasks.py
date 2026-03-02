@@ -1,6 +1,7 @@
 """
 Tests for /api/tasks — CRUD and permission rules.
 """
+
 import pytest
 from httpx import AsyncClient
 
@@ -10,6 +11,7 @@ def auth(token: str) -> dict:
 
 
 # ── Create ────────────────────────────────────────────────────────────────────
+
 
 @pytest.mark.asyncio
 async def test_create_task_owner(client: AsyncClient, owner_token: str):
@@ -46,14 +48,19 @@ async def test_create_task_empty_title(client: AsyncClient, owner_token: str):
 
 # ── List ─────────────────────────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_owner_sees_all_tasks(
     client: AsyncClient, owner_token: str, member_token: str
 ):
     # member creates a task
-    await client.post("/api/tasks", json={"title": "Member task"}, headers=auth(member_token))
+    await client.post(
+        "/api/tasks", json={"title": "Member task"}, headers=auth(member_token)
+    )
     # owner creates a task
-    await client.post("/api/tasks", json={"title": "Owner task"}, headers=auth(owner_token))
+    await client.post(
+        "/api/tasks", json={"title": "Owner task"}, headers=auth(owner_token)
+    )
 
     resp = await client.get("/api/tasks", headers=auth(owner_token))
     assert resp.status_code == 200
@@ -64,8 +71,12 @@ async def test_owner_sees_all_tasks(
 async def test_member_sees_only_own_tasks(
     client: AsyncClient, owner_token: str, member_token: str
 ):
-    await client.post("/api/tasks", json={"title": "Owner task"}, headers=auth(owner_token))
-    await client.post("/api/tasks", json={"title": "Member task"}, headers=auth(member_token))
+    await client.post(
+        "/api/tasks", json={"title": "Owner task"}, headers=auth(owner_token)
+    )
+    await client.post(
+        "/api/tasks", json={"title": "Member task"}, headers=auth(member_token)
+    )
 
     resp = await client.get("/api/tasks", headers=auth(member_token))
     assert resp.status_code == 200
@@ -76,8 +87,16 @@ async def test_member_sees_only_own_tasks(
 
 @pytest.mark.asyncio
 async def test_filter_by_status(client: AsyncClient, owner_token: str):
-    await client.post("/api/tasks", json={"title": "Todo task", "status": "todo"}, headers=auth(owner_token))
-    await client.post("/api/tasks", json={"title": "Done task", "status": "done"}, headers=auth(owner_token))
+    await client.post(
+        "/api/tasks",
+        json={"title": "Todo task", "status": "todo"},
+        headers=auth(owner_token),
+    )
+    await client.post(
+        "/api/tasks",
+        json={"title": "Done task", "status": "done"},
+        headers=auth(owner_token),
+    )
 
     resp = await client.get("/api/tasks?status=done", headers=auth(owner_token))
     assert resp.status_code == 200
@@ -87,6 +106,7 @@ async def test_filter_by_status(client: AsyncClient, owner_token: str):
 
 
 # ── Read ──────────────────────────────────────────────────────────────────────
+
 
 @pytest.mark.asyncio
 async def test_get_task_by_id(client: AsyncClient, owner_token: str):
@@ -120,6 +140,7 @@ async def test_member_cannot_access_others_task(
 
 
 # ── Update ────────────────────────────────────────────────────────────────────
+
 
 @pytest.mark.asyncio
 async def test_update_task_status(client: AsyncClient, owner_token: str):
@@ -156,6 +177,7 @@ async def test_member_cannot_update_others_task(
 
 # ── Delete ────────────────────────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
 async def test_delete_task(client: AsyncClient, owner_token: str):
     create_resp = await client.post(
@@ -185,10 +207,9 @@ async def test_member_cannot_delete_others_task(
 
 # ── Assignment ────────────────────────────────────────────────────────────────
 
+
 @pytest.mark.asyncio
-async def test_assign_user_to_task(
-    client: AsyncClient, owner_token: str, member_user
-):
+async def test_assign_user_to_task(client: AsyncClient, owner_token: str, member_user):
     create_resp = await client.post(
         "/api/tasks",
         json={"title": "Assigned task", "assigned_user_ids": [member_user.id]},

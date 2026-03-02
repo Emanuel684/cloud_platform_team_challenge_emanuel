@@ -1,6 +1,7 @@
 """
 Pydantic schemas for request/response validation.
 """
+
 from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, field_validator
@@ -9,6 +10,7 @@ from src.models import TaskStatus, UserRole
 
 
 # ── Auth ──────────────────────────────────────────────────────────────────────
+
 
 class LoginRequest(BaseModel):
     username: str
@@ -22,6 +24,7 @@ class TokenResponse(BaseModel):
 
 # ── User ──────────────────────────────────────────────────────────────────────
 
+
 class UserOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
@@ -34,6 +37,7 @@ class UserOut(BaseModel):
 
 
 # ── Task ──────────────────────────────────────────────────────────────────────
+
 
 class TaskMemberOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)

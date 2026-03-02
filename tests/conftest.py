@@ -4,6 +4,7 @@ Test fixtures.
 Uses an in-memory SQLite database (via aiosqlite) so tests run without a
 real Postgres instance.  Each test function gets a fresh DB.
 """
+
 import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
@@ -24,7 +25,9 @@ async def db_session():
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
 
-    session_factory = async_sessionmaker(bind=engine, class_=AsyncSession, expire_on_commit=False)
+    session_factory = async_sessionmaker(
+        bind=engine, class_=AsyncSession, expire_on_commit=False
+    )
 
     async with session_factory() as session:
         yield session

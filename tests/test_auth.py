@@ -1,6 +1,7 @@
 """
 Tests for POST /api/auth/login
 """
+
 import pytest
 from httpx import AsyncClient
 
