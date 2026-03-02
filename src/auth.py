@@ -17,8 +17,6 @@ def hash_password(plain: str) -> str:
 
 
 def verify_password(plain: str, hashed: str) -> bool:
-    print("plain: ", plain)
-    print("hashed: ", hashed)
     return bcrypt.checkpw(plain.encode(), hashed.encode())
 
 

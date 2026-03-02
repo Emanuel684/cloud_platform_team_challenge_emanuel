@@ -11,20 +11,19 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
     setLoading(true);
     try {
       const { data } = await login(username, password);
-      const meResp = await getMe.call(null);  // token just stored in localStorage via interceptor
-      // Actually fetch /me after storing token manually first
+      // Store token first so the axios interceptor sends it with the /me request
       localStorage.setItem('token', data.access_token);
       const me = await getMe();
       signIn(data.access_token, me.data);
       navigate('/', { replace: true });
     } catch (err) {
+      localStorage.removeItem('token');
       setError(err.response?.data?.detail || 'Login failed. Check your credentials.');
     } finally {
       setLoading(false);
