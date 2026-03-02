@@ -1,0 +1,1 @@
+# cloud_platform_team_challenge_emanuel
