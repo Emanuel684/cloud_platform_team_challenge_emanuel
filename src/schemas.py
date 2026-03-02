@@ -41,8 +41,8 @@ class TaskMemberOut(BaseModel):
     user_id: int
     username: str  # resolved in router
 
-    class Config:
-        from_attributes = True
+    # class Config:
+    #     from_attributes = True
 
 
 class TaskCreate(BaseModel):

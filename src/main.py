@@ -15,7 +15,7 @@ from sqlalchemy import select
 
 from src.auth import hash_password
 from src.config import settings
-from src.db import engine, get_db, Base
+from src.db import engine, Base
 from src.models import User, UserRole
 from src.routers import auth, tasks, users
 
@@ -65,12 +65,13 @@ async def on_startup() -> None:
         ]
         for data in seed_users:
             result = await db.execute(select(User).where(User.username == data["username"]))
-            if not result.scalar_one_or_none():
+            if not result.scalar_one_or_none():                  
                 db.add(
                     User(
                         username=data["username"],
                         email=data["email"],
                         hashed_password=hash_password(data["password"]),
+                        # hashed_password=data["password"],
                         role=data["role"],
                     )
                 )
