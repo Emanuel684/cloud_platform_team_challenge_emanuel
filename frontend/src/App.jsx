@@ -1,26 +1,27 @@
-import { useState } from 'react'
-import './App.css'
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { AuthProvider } from './context/AuthContext';
+import ProtectedRoute from './components/ProtectedRoute';
+import LoginPage from './pages/LoginPage';
+import TasksPage from './pages/TasksPage';
+import './App.css';
 
-function App() {
-  // TODO: Implement your React application
-  // Consider:
-  // - Login/Register page
-  // - Task list view
-  // - Task creation form
-  // - API integration
-  // - State management
-  // - Error handling
-
+export default function App() {
   return (
-    <div className="App">
-      <header>
-        <h1>Task Manager</h1>
-      </header>
-      <main>
-        <p>TODO: Implement your UI</p>
-      </main>
-    </div>
-  )
+    <BrowserRouter>
+      <AuthProvider>
+        <Routes>
+          <Route path="/login" element={<LoginPage />} />
+          <Route
+            path="/"
+            element={
+              <ProtectedRoute>
+                <TasksPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </AuthProvider>
+    </BrowserRouter>
+  );
 }
-
-export default App
