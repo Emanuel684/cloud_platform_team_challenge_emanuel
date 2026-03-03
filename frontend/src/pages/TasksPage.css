@@ -38,6 +38,44 @@
 .filter-btn:hover  { border-color: #4f46e5; color: #4f46e5; }
 .filter-btn.active { background: #4f46e5; color: #fff; border-color: #4f46e5; }
 
+/* Search bar */
+.search-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1.5rem;
+}
+.search-input {
+  flex: 1;
+  max-width: 360px;
+  padding: 0.5rem 0.85rem;
+  border: 1.5px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.search-input:focus {
+  border-color: #4f46e5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+}
+.btn-sm {
+  padding: 0.4rem 0.85rem;
+  font-size: 0.82rem;
+  border-radius: 8px;
+}
+.btn-secondary {
+  background: #f3f4f6;
+  color: #374151;
+  border: 1.5px solid #d1d5db;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.btn-secondary:hover {
+  background: #e5e7eb;
+  border-color: #9ca3af;
+}
+
 /* Task grid */
 .tasks-grid {
   display: grid;
@@ -124,6 +162,90 @@
   align-items: center;
   gap: 1rem;
   font-size: 0.95rem;
+}
+
+/* Overdue alert banner */
+.overdue-alert {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+  background: #fef2f2;
+  border: 1.5px solid #fca5a5;
+  border-radius: 12px;
+  padding: 1rem 1.25rem;
+  margin-bottom: 1.5rem;
+  animation: slideDown 0.2s ease;
+}
+@keyframes slideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.overdue-alert-content {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  font-size: 0.88rem;
+  color: #991b1b;
+}
+.overdue-alert-icon {
+  font-size: 1.2rem;
+  line-height: 1.4;
+  flex-shrink: 0;
+}
+.overdue-alert-list {
+  list-style: none;
+  padding: 0;
+  margin: 0.35rem 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.overdue-alert-list li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  color: #7f1d1d;
+}
+.overdue-task-name {
+  font-weight: 600;
+}
+.overdue-task-date {
+  color: #b91c1c;
+  font-size: 0.78rem;
+}
+.overdue-more {
+  font-style: italic;
+  color: #b91c1c;
+}
+.overdue-alert-dismiss {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: #b91c1c;
+  padding: 0.15rem 0.35rem;
+  border-radius: 6px;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: background 0.12s;
+}
+.overdue-alert-dismiss:hover {
+  background: #fecaca;
+}
+
+/* Overdue task card highlight */
+.task-card-overdue {
+  border-color: #fca5a5;
+  background: #fff5f5;
+}
+.task-card-overdue:hover {
+  box-shadow: 0 4px 20px rgba(220, 38, 38, 0.12);
+}
+.due-overdue {
+  color: #dc2626 !important;
+  font-weight: 600;
 }
 
 /* Spinner */

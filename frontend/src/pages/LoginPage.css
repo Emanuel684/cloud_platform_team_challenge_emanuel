@@ -56,3 +56,14 @@
   text-align: center;
   line-height: 1.6;
 }
+
+.login-link {
+  color: #4f46e5;
+  font-weight: 600;
+  text-decoration: none;
+  transition: color 0.15s;
+}
+.login-link:hover {
+  color: #3730a3;
+  text-decoration: underline;
+}

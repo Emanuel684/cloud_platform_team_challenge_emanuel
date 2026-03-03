@@ -83,6 +83,7 @@ def _check_task_edit(task: Task, user: User) -> None:
 @router.get("", response_model=list[TaskOut])
 async def list_tasks(
     status_filter: Annotated[TaskStatus | None, Query(alias="status")] = None,
+    search: Annotated[str | None, Query(max_length=200)] = None,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> list[TaskOut]:
@@ -90,7 +91,7 @@ async def list_tasks(
     List tasks.
     - Owners see all tasks.
     - Members see only tasks they created or are assigned to.
-    Supports optional ?status= filter.
+    Supports optional ?status= and ?search= filters.
     """
     query = select(Task).options(
         selectinload(Task.members).selectinload(TaskMember.user)
@@ -107,6 +108,9 @@ async def list_tasks(
 
     if status_filter:
         query = query.where(Task.status == status_filter)
+
+    if search:
+        query = query.where(Task.title.ilike(f"%{search}%"))
 
     query = query.order_by(Task.created_at.desc())
     result = await db.execute(query)

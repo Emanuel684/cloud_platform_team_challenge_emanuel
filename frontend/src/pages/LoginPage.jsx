@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { login, getMe } from '../api';
 import { useAuth } from '../context/AuthContext';
 import './LoginPage.css';
@@ -72,11 +72,13 @@ export default function LoginPage() {
           <button type="submit" className="btn btn-primary btn-full" disabled={loading}>
             {loading ? 'Signing in…' : 'Sign in'}
           </button>
-        </form>
-
-        <div className="login-hint">
+        </form>        <div className="login-hint">
           <strong>Default accounts:</strong><br/>
           admin / admin123 (owner) &nbsp;·&nbsp; alice / alice123 (member)
+        </div>
+
+        <div className="login-hint">
+          Don&apos;t have an account? <Link to="/register" className="login-link">Sign up</Link>
         </div>
       </div>
     </div>

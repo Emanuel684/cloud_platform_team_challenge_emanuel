@@ -233,3 +233,86 @@ async def test_assigned_member_can_see_task(
 
     resp = await client.get(f"/api/tasks/{task_id}", headers=auth(member_token))
     assert resp.status_code == 200
+
+
+# ── Text Search ──────────────────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_search_tasks_by_title(client: AsyncClient, owner_token: str):
+    await client.post(
+        "/api/tasks",
+        json={"title": "Deploy to production"},
+        headers=auth(owner_token),
+    )
+    await client.post(
+        "/api/tasks",
+        json={"title": "Write unit tests"},
+        headers=auth(owner_token),
+    )
+    await client.post(
+        "/api/tasks",
+        json={"title": "Deploy to staging"},
+        headers=auth(owner_token),
+    )
+
+    resp = await client.get("/api/tasks?search=deploy", headers=auth(owner_token))
+    assert resp.status_code == 200
+    tasks = resp.json()
+    assert len(tasks) == 2
+    assert all("Deploy" in t["title"] for t in tasks)
+
+
+@pytest.mark.asyncio
+async def test_search_tasks_case_insensitive(client: AsyncClient, owner_token: str):
+    await client.post(
+        "/api/tasks",
+        json={"title": "Fix Critical Bug"},
+        headers=auth(owner_token),
+    )
+    await client.post(
+        "/api/tasks",
+        json={"title": "Add new feature"},
+        headers=auth(owner_token),
+    )
+
+    resp = await client.get("/api/tasks?search=CRITICAL", headers=auth(owner_token))
+    assert resp.status_code == 200
+    tasks = resp.json()
+    assert len(tasks) == 1
+    assert tasks[0]["title"] == "Fix Critical Bug"
+
+
+@pytest.mark.asyncio
+async def test_search_no_results(client: AsyncClient, owner_token: str):
+    await client.post(
+        "/api/tasks",
+        json={"title": "Some task"},
+        headers=auth(owner_token),
+    )
+
+    resp = await client.get("/api/tasks?search=nonexistent", headers=auth(owner_token))
+    assert resp.status_code == 200
+    assert len(resp.json()) == 0
+
+
+@pytest.mark.asyncio
+async def test_search_combined_with_status_filter(client: AsyncClient, owner_token: str):
+    await client.post(
+        "/api/tasks",
+        json={"title": "Deploy v1", "status": "done"},
+        headers=auth(owner_token),
+    )
+    await client.post(
+        "/api/tasks",
+        json={"title": "Deploy v2", "status": "todo"},
+        headers=auth(owner_token),
+    )
+
+    resp = await client.get(
+        "/api/tasks?search=deploy&status=done", headers=auth(owner_token)
+    )
+    assert resp.status_code == 200
+    tasks = resp.json()
+    assert len(tasks) == 1
+    assert tasks[0]["title"] == "Deploy v1"

@@ -35,9 +35,16 @@ export const login = (username, password) => {
   return api.post('/auth/login', form);
 };
 
+export const register = (username, email, password) =>
+  api.post('/auth/register', { username, email, password });
+
 // ── Tasks ─────────────────────────────────────────────────────────────────────
-export const getTasks = (status) =>
-  api.get('/tasks', { params: status ? { status } : {} });
+export const getTasks = (status, search) => {
+  const params = {};
+  if (status) params.status = status;
+  if (search) params.search = search;
+  return api.get('/tasks', { params });
+};
 
 export const getTask = (id) => api.get(`/tasks/${id}`);
 

@@ -1,9 +1,18 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { getTasks, deleteTask, getUsers } from '../api';
 import { useAuth } from '../context/AuthContext';
 import TaskModal from '../components/TaskModal';
 import Navbar from '../components/Navbar';
 import './TasksPage.css';
+
+function isOverdue(task) {
+  if (!task.due_date) return false;
+  if (task.status === 'done') return false;
+  const due = new Date(task.due_date);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return due < today;
+}
 
 const STATUS_LABELS = {
   todo: 'To Do',
@@ -20,26 +29,28 @@ const STATUS_COLORS = {
 export default function TasksPage() {
   const { user } = useAuth();
   const [tasks, setTasks] = useState([]);
-  const [users, setUsers] = useState([]);
-  const [statusFilter, setStatusFilter] = useState('');
+  const [users, setUsers] = useState([]);  const [statusFilter, setStatusFilter] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searchInput, setSearchInput] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const [modalOpen, setModalOpen] = useState(false);
-  const [editingTask, setEditingTask] = useState(null);
+  const [modalOpen, setModalOpen] = useState(false);  const [editingTask, setEditingTask] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
+  const [overdueDismissed, setOverdueDismissed] = useState(false);
 
-  const fetchTasks = useCallback(async () => {
+  const overdueTasks = useMemo(() => tasks.filter(isOverdue), [tasks]);  const fetchTasks = useCallback(async () => {
     setLoading(true);
     setError('');
+    setOverdueDismissed(false);
     try {
-      const resp = await getTasks(statusFilter || undefined);
+      const resp = await getTasks(statusFilter || undefined, searchQuery || undefined);
       setTasks(resp.data);
     } catch {
       setError('Failed to load tasks. Please try again.');
     } finally {
       setLoading(false);
     }
-  }, [statusFilter]);
+  }, [statusFilter, searchQuery]);
 
   useEffect(() => { fetchTasks(); }, [fetchTasks]);
 
@@ -91,9 +102,7 @@ export default function TasksPage() {
             </p>
           </div>
           <button className="btn btn-primary" onClick={openCreate}>＋ New Task</button>
-        </div>
-
-        {/* Filter bar */}
+        </div>        {/* Filter bar */}
         <div className="filter-bar">
           <span className="filter-label">Filter by status:</span>
           {['', 'todo', 'in_progress', 'done'].map((s) => (
@@ -106,6 +115,56 @@ export default function TasksPage() {
             </button>
           ))}
         </div>
+
+        {/* Search bar */}
+        <form className="search-bar" onSubmit={(e) => { e.preventDefault(); setSearchQuery(searchInput); }}>
+          <input
+            type="text"
+            className="search-input"
+            placeholder="Search tasks by title…"
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+          />
+          <button type="submit" className="btn btn-primary btn-sm">Search</button>
+          {searchQuery && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => { setSearchInput(''); setSearchQuery(''); }}
+            >
+              Clear
+            </button>
+          )}        </form>
+
+        {/* Overdue alert */}
+        {!loading && overdueTasks.length > 0 && !overdueDismissed && (
+          <div className="overdue-alert">
+            <div className="overdue-alert-content">
+              <span className="overdue-alert-icon">⚠️</span>
+              <div>
+                <strong>{overdueTasks.length} overdue task{overdueTasks.length > 1 ? 's' : ''}!</strong>
+                <ul className="overdue-alert-list">
+                  {overdueTasks.slice(0, 5).map((t) => (
+                    <li key={t.id}>
+                      <span className="overdue-task-name">{t.title}</span>
+                      <span className="overdue-task-date">
+                        due {new Date(t.due_date).toLocaleDateString()}
+                      </span>
+                    </li>
+                  ))}
+                  {overdueTasks.length > 5 && (
+                    <li className="overdue-more">…and {overdueTasks.length - 5} more</li>
+                  )}
+                </ul>
+              </div>
+            </div>
+            <button
+              className="overdue-alert-dismiss"
+              onClick={() => setOverdueDismissed(true)}
+              title="Dismiss"
+            >✕</button>
+          </div>
+        )}
 
         {/* Content */}
         {error && <div className="alert alert-error">{error}</div>}
@@ -123,7 +182,7 @@ export default function TasksPage() {
         ) : (
           <div className="tasks-grid">
             {tasks.map((task) => (
-              <div key={task.id} className="task-card">
+              <div key={task.id} className={`task-card ${isOverdue(task) ? 'task-card-overdue' : ''}`}>
                 <div className="task-card-header">
                   <span className={`badge ${STATUS_COLORS[task.status]}`}>
                     {STATUS_LABELS[task.status]}
@@ -149,10 +208,10 @@ export default function TasksPage() {
                 )}
 
                 <div className="task-meta">
-                  <span title="Creator">👤 {getUserName(task.creator_id)}</span>
-                  {task.due_date && (
-                    <span title="Due date">
+                  <span title="Creator">👤 {getUserName(task.creator_id)}</span>                  {task.due_date && (
+                    <span title="Due date" className={isOverdue(task) ? 'due-overdue' : ''}>
                       📅 {new Date(task.due_date).toLocaleDateString()}
+                      {isOverdue(task) && ' (overdue)'}
                     </span>
                   )}
                 </div>
