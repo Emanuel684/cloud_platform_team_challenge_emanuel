@@ -309,7 +309,8 @@ async def test_search_combined_with_status_filter(
     await client.post(
         "/api/tasks",
         json={"title": "Deploy v2", "status": "todo"},
-        headers=auth(owner_token),    )
+        headers=auth(owner_token),
+    )
 
     resp = await client.get(
         "/api/tasks?search=deploy&status=done", headers=auth(owner_token)
@@ -326,9 +327,7 @@ async def test_search_combined_with_status_filter(
 @pytest.mark.asyncio
 async def test_pagination_defaults(client: AsyncClient, owner_token: str):
     """Default page=1, page_size=10. Response includes pagination metadata."""
-    await client.post(
-        "/api/tasks", json={"title": "Task 1"}, headers=auth(owner_token)
-    )
+    await client.post("/api/tasks", json={"title": "Task 1"}, headers=auth(owner_token))
 
     resp = await client.get("/api/tasks", headers=auth(owner_token))
     assert resp.status_code == 200
@@ -349,9 +348,7 @@ async def test_pagination_has_next_true(client: AsyncClient, owner_token: str):
             headers=auth(owner_token),
         )
 
-    resp = await client.get(
-        "/api/tasks?page=1&page_size=3", headers=auth(owner_token)
-    )
+    resp = await client.get("/api/tasks?page=1&page_size=3", headers=auth(owner_token))
     assert resp.status_code == 200
     body = resp.json()
     assert len(body["items"]) == 3
@@ -371,9 +368,7 @@ async def test_pagination_last_page_has_next_false(
             headers=auth(owner_token),
         )
 
-    resp = await client.get(
-        "/api/tasks?page=2&page_size=3", headers=auth(owner_token)
-    )
+    resp = await client.get("/api/tasks?page=2&page_size=3", headers=auth(owner_token))
     assert resp.status_code == 200
     body = resp.json()
     assert len(body["items"]) == 1
@@ -391,9 +386,7 @@ async def test_pagination_exact_boundary(client: AsyncClient, owner_token: str):
             headers=auth(owner_token),
         )
 
-    resp = await client.get(
-        "/api/tasks?page=1&page_size=3", headers=auth(owner_token)
-    )
+    resp = await client.get("/api/tasks?page=1&page_size=3", headers=auth(owner_token))
     assert resp.status_code == 200
     body = resp.json()
     assert len(body["items"]) == 3
@@ -401,17 +394,13 @@ async def test_pagination_exact_boundary(client: AsyncClient, owner_token: str):
 
 
 @pytest.mark.asyncio
-async def test_pagination_empty_page_beyond_data(
-    client: AsyncClient, owner_token: str
-):
+async def test_pagination_empty_page_beyond_data(client: AsyncClient, owner_token: str):
     """Requesting a page beyond available data returns empty items."""
     await client.post(
         "/api/tasks", json={"title": "Only task"}, headers=auth(owner_token)
     )
 
-    resp = await client.get(
-        "/api/tasks?page=5&page_size=10", headers=auth(owner_token)
-    )
+    resp = await client.get("/api/tasks?page=5&page_size=10", headers=auth(owner_token))
     assert resp.status_code == 200
     body = resp.json()
     assert len(body["items"]) == 0
