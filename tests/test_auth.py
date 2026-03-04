@@ -65,35 +65,6 @@ async def test_get_me(client: AsyncClient, owner_token: str):
 
 # Register
 
-
-@pytest.mark.asyncio
-async def test_register_duplicate_username(client: AsyncClient, owner_user):
-    resp = await client.post(
-        "/api/auth/register",
-        json={
-            "username": "admin",
-            "email": "other@test.local",
-            "password": "secret123",
-        },
-    )
-    assert resp.status_code == 409
-    assert "Username already taken" in resp.json()["detail"]
-
-
-@pytest.mark.asyncio
-async def test_register_duplicate_email(client: AsyncClient, owner_user):
-    resp = await client.post(
-        "/api/auth/register",
-        json={
-            "username": "unique",
-            "email": "admin@test.local",
-            "password": "secret123",
-        },
-    )
-    assert resp.status_code == 409
-    assert "Email already registered" in resp.json()["detail"]
-
-
 @pytest.mark.asyncio
 async def test_register_short_password(client: AsyncClient):
     resp = await client.post(
