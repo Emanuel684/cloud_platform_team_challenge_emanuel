@@ -70,7 +70,11 @@ async def test_get_me(client: AsyncClient, owner_token: str):
 async def test_register_success(client: AsyncClient):
     resp = await client.post(
         "/api/auth/register",
-        json={"username": "newuser", "email": "new@test.local", "password": "secret123"},
+        json={
+            "username": "newuser",
+            "email": "new@test.local",
+            "password": "secret123",
+        },
     )
     assert resp.status_code == 201
     body = resp.json()
@@ -85,7 +89,11 @@ async def test_register_success(client: AsyncClient):
 async def test_register_then_login(client: AsyncClient):
     await client.post(
         "/api/auth/register",
-        json={"username": "logintest", "email": "lt@test.local", "password": "secret123"},
+        json={
+            "username": "logintest",
+            "email": "lt@test.local",
+            "password": "secret123",
+        },
     )
     resp = await client.post(
         "/api/auth/login",
@@ -99,7 +107,11 @@ async def test_register_then_login(client: AsyncClient):
 async def test_register_duplicate_username(client: AsyncClient, owner_user):
     resp = await client.post(
         "/api/auth/register",
-        json={"username": "admin", "email": "other@test.local", "password": "secret123"},
+        json={
+            "username": "admin",
+            "email": "other@test.local",
+            "password": "secret123",
+        },
     )
     assert resp.status_code == 409
     assert "Username already taken" in resp.json()["detail"]
@@ -109,7 +121,11 @@ async def test_register_duplicate_username(client: AsyncClient, owner_user):
 async def test_register_duplicate_email(client: AsyncClient, owner_user):
     resp = await client.post(
         "/api/auth/register",
-        json={"username": "unique", "email": "admin@test.local", "password": "secret123"},
+        json={
+            "username": "unique",
+            "email": "admin@test.local",
+            "password": "secret123",
+        },
     )
     assert resp.status_code == 409
     assert "Email already registered" in resp.json()["detail"]

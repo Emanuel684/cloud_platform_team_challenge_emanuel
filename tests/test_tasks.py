@@ -297,7 +297,9 @@ async def test_search_no_results(client: AsyncClient, owner_token: str):
 
 
 @pytest.mark.asyncio
-async def test_search_combined_with_status_filter(client: AsyncClient, owner_token: str):
+async def test_search_combined_with_status_filter(
+    client: AsyncClient, owner_token: str
+):
     await client.post(
         "/api/tasks",
         json={"title": "Deploy v1", "status": "done"},
