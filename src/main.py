@@ -32,7 +32,7 @@ app = FastAPI(
     version="1.0.0",
 )
 
-# ── CORS ──────────────────────────────────────────────────────────────────────
+# CORS
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origins_list,
@@ -41,15 +41,44 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ── Routers ───────────────────────────────────────────────────────────────────
+# Routers
 app.include_router(auth.router)
 app.include_router(tasks.router)
 app.include_router(users.router)
 
 
-# ── Startup ───────────────────────────────────────────────────────────────────
+# Startup
 @app.on_event("startup")
 async def on_startup() -> None:
+    """Application startup handler.
+
+    This function runs when the FastAPI application starts. It performs
+    two responsibilities:
+
+    1. Ensure the database schema exists by creating any missing tables via
+       SQLAlchemy metadata DDL.
+    2. Seed a small set of default user accounts (for development/testing)
+       if they do not already exist in the database. The seeded accounts are
+       created with plaintext passwords hashed using the application's
+       password hashing utility.
+
+    Returns:
+        None
+
+    Raises:
+        Any exception raised by the underlying database driver or SQLAlchemy
+        (for example connection errors, permission errors, or DDL failures)
+        will propagate and cause the application startup to fail.
+
+    Notes:
+        - Seeding default users with well-known passwords is convenient for
+          local development and automated tests but is insecure for
+          production. Override or remove the seeding in production by
+          configuring a different startup workflow or using environment
+          variables to disable it.
+        - This handler uses ``AsyncSessionLocal`` to perform seeding in an
+          async context and commits all changes at the end.
+    """
     # Create tables
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
@@ -98,12 +127,40 @@ async def on_startup() -> None:
         await db.commit()
 
 
-# ── Health ────────────────────────────────────────────────────────────────────
+# Health
 @app.get("/health", tags=["health"])
 async def health() -> dict:
+    """Health check endpoint.
+
+    A lightweight endpoint intended for liveness/readiness checks by
+    orchestration systems, load balancers, or uptime monitors. It performs no
+    database or external calls and returns a simple status payload.
+
+    Returns:
+        dict: A JSON-serializable dictionary with a single key "status" whose
+            value is "ok" when the application is running.
+
+    Example:
+        >>> GET /health
+        {"status": "ok"}
+    """
     return {"status": "ok"}
 
 
 @app.get("/", tags=["health"])
 async def root() -> dict:
+    """Root endpoint providing basic application metadata.
+
+    Returns a small JSON object describing the service and a pointer to the
+    interactive API docs. This is useful as a simple confirmation that the
+    web server is reachable and to surface where API documentation is hosted.
+
+    Returns:
+        dict: A JSON-serializable dictionary containing a human-friendly
+            "message" and a "docs" path for the OpenAPI UI.
+
+    Example:
+        >>> GET /
+        {"message": "Task Manager API", "docs": "/docs"}
+    """
     return {"message": "Task Manager API", "docs": "/docs"}
