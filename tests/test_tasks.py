@@ -10,7 +10,7 @@ def auth(token: str) -> dict:
     return {"Authorization": f"Bearer {token}"}
 
 
-# ── Create ────────────────────────────────────────────────────────────────────
+# Create
 
 
 @pytest.mark.asyncio
@@ -46,7 +46,7 @@ async def test_create_task_empty_title(client: AsyncClient, owner_token: str):
     assert resp.status_code == 422
 
 
-# ── List ─────────────────────────────────────────────────────────────────────
+# List
 
 
 @pytest.mark.asyncio
@@ -106,7 +106,7 @@ async def test_filter_by_status(client: AsyncClient, owner_token: str):
     assert tasks[0]["title"] == "Done task"
 
 
-# ── Read ──────────────────────────────────────────────────────────────────────
+# Read─
 
 
 @pytest.mark.asyncio
@@ -140,7 +140,7 @@ async def test_member_cannot_access_others_task(
     assert resp.status_code == 403
 
 
-# ── Update ────────────────────────────────────────────────────────────────────
+# Update ────────────────────────────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
@@ -176,7 +176,7 @@ async def test_member_cannot_update_others_task(
     assert resp.status_code == 403
 
 
-# ── Delete ────────────────────────────────────────────────────────────────────
+# Delete ────────────────────────────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
@@ -206,7 +206,7 @@ async def test_member_cannot_delete_others_task(
     assert resp.status_code == 403
 
 
-# ── Assignment ────────────────────────────────────────────────────────────────
+# Assignment ────────────────────────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
@@ -236,7 +236,7 @@ async def test_assigned_member_can_see_task(
     assert resp.status_code == 200
 
 
-# ── Text Search ──────────────────────────────────────────────────────────────
+# Text Search ──────────────────────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
@@ -321,7 +321,7 @@ async def test_search_combined_with_status_filter(
     assert tasks[0]["title"] == "Deploy v1"
 
 
-# ── Pagination ───────────────────────────────────────────────────────────────
+# Pagination ───────────────────────────────────────────────────────────────
 
 
 @pytest.mark.asyncio
