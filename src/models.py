@@ -37,6 +37,27 @@ class TaskStatus(str, enum.Enum):
 
 
 def utcnow() -> datetime:
+    """Return the current UTC time as a timezone-aware datetime.
+
+    This helper returns a timezone-aware datetime set to UTC and is used as
+    the default factory for timestamp fields in ORM models (for example
+    `created_at` and `updated_at`). Using a timezone-aware UTC value avoids
+    ambiguity across deployments and daylight-saving transitions.
+
+    Returns:
+        datetime: A timezone-aware datetime object set to UTC.
+
+    Example:
+        >>> ts = utcnow()
+        >>> ts.tzinfo is not None
+        True
+
+    Notes:
+        - Prefer this function over `datetime.utcnow()` since it returns an
+          aware datetime (`tzinfo=timezone.utc`).
+        - Keep the implementation minimal to avoid side effects during model
+          construction.
+    """
     return datetime.now(timezone.utc)
 
 
