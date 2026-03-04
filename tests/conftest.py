@@ -5,7 +5,6 @@ Uses an in-memory SQLite database (via aiosqlite) so tests run without a
 real Postgres instance.  Each test function gets a fresh DB.
 """
 
-import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine

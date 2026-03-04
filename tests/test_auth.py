@@ -1,5 +1,5 @@
 """
-Tests for POST /api/auth/login
+Tests for POST /api/auth/login and POST /api/auth/register
 """
 
 import pytest
@@ -61,3 +61,32 @@ async def test_get_me(client: AsyncClient, owner_token: str):
     body = resp.json()
     assert body["username"] == "admin"
     assert body["role"] == "owner"
+
+
+# Register
+
+@pytest.mark.asyncio
+async def test_register_short_password(client: AsyncClient):
+    resp = await client.post(
+        "/api/auth/register",
+        json={"username": "newuser", "email": "new@test.local", "password": "abc"},
+    )
+    assert resp.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_register_short_username(client: AsyncClient):
+    resp = await client.post(
+        "/api/auth/register",
+        json={"username": "ab", "email": "new@test.local", "password": "secret123"},
+    )
+    assert resp.status_code == 422
+
+
+@pytest.mark.asyncio
+async def test_register_invalid_email(client: AsyncClient):
+    resp = await client.post(
+        "/api/auth/register",
+        json={"username": "newuser", "email": "not-an-email", "password": "secret123"},
+    )
+    assert resp.status_code == 422

@@ -36,20 +36,6 @@ Simple, well-known libraries. Axios interceptors handle token injection and auto
 **Auth flow**
 Token stored in `localStorage`. On app load `AuthContext` re-validates it against `/api/users/me` so stale or revoked tokens are caught immediately.
 
-**Component structure**
-```
-App.jsx            ← router + AuthProvider
-pages/
-  LoginPage        ← login form
-  TasksPage        ← task list, filter bar, CRUD actions
-components/
-  Navbar           ← sticky nav with user/role badge + logout
-  TaskModal        ← create / edit modal (shared)
-  ProtectedRoute   ← redirects unauthenticated users to /login
-context/
-  AuthContext      ← user state, signIn, signOut
-api.js             ← axios instance + all API calls
-```
 
 **No state management library**
 React's built-in `useState` / `useEffect` / `useContext` is sufficient for this scope. Adding Redux or Zustand would be over-engineering.
