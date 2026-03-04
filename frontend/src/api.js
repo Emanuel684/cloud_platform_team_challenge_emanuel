@@ -39,8 +39,8 @@ export const register = (username, email, password) =>
   api.post('/auth/register', { username, email, password });
 
 // ── Tasks ─────────────────────────────────────────────────────────────────────
-export const getTasks = (status, search) => {
-  const params = {};
+export const getTasks = (status, search, page = 1, pageSize = 10) => {
+  const params = { page, page_size: pageSize };
   if (status) params.status = status;
   if (search) params.search = search;
   return api.get('/tasks', { params });

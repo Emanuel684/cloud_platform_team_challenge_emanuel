@@ -120,3 +120,12 @@ class TaskOut(BaseModel):
     created_at: datetime
     updated_at: datetime
     assigned_users: list[AssignedUser] = []
+
+
+class PaginatedTasksOut(BaseModel):
+    """Paginated response for task listing. Uses limit+1 strategy to detect next page."""
+
+    items: list[TaskOut]
+    page: int
+    page_size: int
+    has_next: bool

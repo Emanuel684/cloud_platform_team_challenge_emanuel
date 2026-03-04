@@ -31,26 +31,29 @@ export default function TasksPage() {
   const [tasks, setTasks] = useState([]);
   const [users, setUsers] = useState([]);  const [statusFilter, setStatusFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
-  const [searchInput, setSearchInput] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [searchInput, setSearchInput] = useState('');  const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [modalOpen, setModalOpen] = useState(false);  const [editingTask, setEditingTask] = useState(null);
   const [deletingId, setDeletingId] = useState(null);
   const [overdueDismissed, setOverdueDismissed] = useState(false);
+  const [page, setPage] = useState(1);
+  const [hasNext, setHasNext] = useState(false);
+  const PAGE_SIZE = 10;
 
   const overdueTasks = useMemo(() => tasks.filter(isOverdue), [tasks]);  const fetchTasks = useCallback(async () => {
     setLoading(true);
     setError('');
     setOverdueDismissed(false);
     try {
-      const resp = await getTasks(statusFilter || undefined, searchQuery || undefined);
-      setTasks(resp.data);
+      const resp = await getTasks(statusFilter || undefined, searchQuery || undefined, page, PAGE_SIZE);
+      setTasks(resp.data.items);
+      setHasNext(resp.data.has_next);
     } catch {
       setError('Failed to load tasks. Please try again.');
     } finally {
       setLoading(false);
     }
-  }, [statusFilter, searchQuery]);
+  }, [statusFilter, searchQuery, page]);
 
   useEffect(() => { fetchTasks(); }, [fetchTasks]);
 
@@ -109,7 +112,7 @@ export default function TasksPage() {
             <button
               key={s}
               className={`filter-btn ${statusFilter === s ? 'active' : ''}`}
-              onClick={() => setStatusFilter(s)}
+              onClick={() => { setStatusFilter(s); setPage(1); }}
             >
               {s === '' ? 'All' : STATUS_LABELS[s]}
             </button>
@@ -117,7 +120,7 @@ export default function TasksPage() {
         </div>
 
         {/* Search bar */}
-        <form className="search-bar" onSubmit={(e) => { e.preventDefault(); setSearchQuery(searchInput); }}>
+        <form className="search-bar" onSubmit={(e) => { e.preventDefault(); setSearchQuery(searchInput); setPage(1); }}>
           <input
             type="text"
             className="search-input"
@@ -130,7 +133,7 @@ export default function TasksPage() {
             <button
               type="button"
               className="btn btn-secondary btn-sm"
-              onClick={() => { setSearchInput(''); setSearchQuery(''); }}
+              onClick={() => { setSearchInput(''); setSearchQuery(''); setPage(1); }}
             >
               Clear
             </button>
@@ -224,7 +227,27 @@ export default function TasksPage() {
                   </div>
                 )}
               </div>
-            ))}
+            ))}          </div>
+        )}
+
+        {/* Pagination controls */}
+        {!loading && tasks.length > 0 && (
+          <div className="pagination-bar">
+            <button
+              className="btn btn-secondary btn-sm"
+              disabled={page <= 1}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              ← Previous
+            </button>
+            <span className="pagination-info">Page {page}</span>
+            <button
+              className="btn btn-secondary btn-sm"
+              disabled={!hasNext}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              Next →
+            </button>
           </div>
         )}
       </main>

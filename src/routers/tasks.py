@@ -18,7 +18,7 @@ from sqlalchemy.orm import selectinload
 from src.db import get_db
 from src.dependencies import get_current_user
 from src.models import Task, TaskMember, TaskStatus, User, UserRole
-from src.schemas import AssignedUser, TaskCreate, TaskOut, TaskUpdate
+from src.schemas import AssignedUser, PaginatedTasksOut, TaskCreate, TaskOut, TaskUpdate
 
 logger = logging.getLogger(__name__)
 router = APIRouter(prefix="/api/tasks", tags=["tasks"])
@@ -80,25 +80,28 @@ def _check_task_edit(task: Task, user: User) -> None:
 # ── List ─────────────────────────────────────────────────────────────────────
 
 
-@router.get("", response_model=list[TaskOut])
+@router.get("", response_model=PaginatedTasksOut)
 async def list_tasks(
     status_filter: Annotated[TaskStatus | None, Query(alias="status")] = None,
     search: Annotated[str | None, Query(max_length=200)] = None,
+    page: Annotated[int, Query(ge=1)] = 1,
+    page_size: Annotated[int, Query(ge=1, le=100)] = 10,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
-) -> list[TaskOut]:
+) -> PaginatedTasksOut:
     """
-    List tasks.
+    List tasks with pagination.
     - Owners see all tasks.
     - Members see only tasks they created or are assigned to.
-    Supports optional ?status= and ?search= filters.
+    - Supports optional ?status=, ?search=, ?page=, and ?page_size= params.
+    - Uses limit+1 strategy: fetches page_size+1 rows to detect if a next page exists,
+      without running a separate COUNT query.
     """
     query = select(Task).options(
         selectinload(Task.members).selectinload(TaskMember.user)
     )
 
     if current_user.role != UserRole.owner:
-        # tasks created by user OR user is a member
         assigned_subq = select(TaskMember.task_id).where(
             TaskMember.user_id == current_user.id
         )
@@ -112,10 +115,21 @@ async def list_tasks(
     if search:
         query = query.where(Task.title.ilike(f"%{search}%"))
 
-    query = query.order_by(Task.created_at.desc())
+    offset = (page - 1) * page_size
+    query = query.order_by(Task.created_at.desc()).offset(offset).limit(page_size + 1)
+
     result = await db.execute(query)
-    tasks = result.scalars().all()
-    return [_task_to_out(t) for t in tasks]
+    rows = result.scalars().all()
+
+    has_next = len(rows) > page_size
+    items = [_task_to_out(t) for t in rows[:page_size]]
+
+    return PaginatedTasksOut(
+        items=items,
+        page=page,
+        page_size=page_size,
+        has_next=has_next,
+    )
 
 
 # ── Create ────────────────────────────────────────────────────────────────────

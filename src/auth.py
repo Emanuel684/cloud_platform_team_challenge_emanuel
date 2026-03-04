@@ -2,13 +2,13 @@
 Authentication utilities: password hashing and JWT token handling.
 
 Uses bcrypt directly instead of passlib — passlib is unmaintained and
-incompatible with bcrypt >= 4.1 (missing __about__ attribute).
+incompatible with bcrypt >= 4.1.
 """
 
 from datetime import datetime, timedelta, timezone
 
 import bcrypt
-from jose import JWTError, jwt
+from jose import jwt
 
 from src.config import settings
 

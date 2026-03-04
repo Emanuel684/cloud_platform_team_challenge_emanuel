@@ -64,7 +64,8 @@ async def test_owner_sees_all_tasks(
 
     resp = await client.get("/api/tasks", headers=auth(owner_token))
     assert resp.status_code == 200
-    assert len(resp.json()) == 2
+    body = resp.json()
+    assert len(body["items"]) == 2
 
 
 @pytest.mark.asyncio
@@ -80,7 +81,7 @@ async def test_member_sees_only_own_tasks(
 
     resp = await client.get("/api/tasks", headers=auth(member_token))
     assert resp.status_code == 200
-    tasks = resp.json()
+    tasks = resp.json()["items"]
     assert len(tasks) == 1
     assert tasks[0]["title"] == "Member task"
 
@@ -100,7 +101,7 @@ async def test_filter_by_status(client: AsyncClient, owner_token: str):
 
     resp = await client.get("/api/tasks?status=done", headers=auth(owner_token))
     assert resp.status_code == 200
-    tasks = resp.json()
+    tasks = resp.json()["items"]
     assert len(tasks) == 1
     assert tasks[0]["title"] == "Done task"
 
@@ -258,7 +259,7 @@ async def test_search_tasks_by_title(client: AsyncClient, owner_token: str):
 
     resp = await client.get("/api/tasks?search=deploy", headers=auth(owner_token))
     assert resp.status_code == 200
-    tasks = resp.json()
+    tasks = resp.json()["items"]
     assert len(tasks) == 2
     assert all("Deploy" in t["title"] for t in tasks)
 
@@ -278,7 +279,7 @@ async def test_search_tasks_case_insensitive(client: AsyncClient, owner_token: s
 
     resp = await client.get("/api/tasks?search=CRITICAL", headers=auth(owner_token))
     assert resp.status_code == 200
-    tasks = resp.json()
+    tasks = resp.json()["items"]
     assert len(tasks) == 1
     assert tasks[0]["title"] == "Fix Critical Bug"
 
@@ -293,7 +294,7 @@ async def test_search_no_results(client: AsyncClient, owner_token: str):
 
     resp = await client.get("/api/tasks?search=nonexistent", headers=auth(owner_token))
     assert resp.status_code == 200
-    assert len(resp.json()) == 0
+    assert len(resp.json()["items"]) == 0
 
 
 @pytest.mark.asyncio
@@ -308,13 +309,143 @@ async def test_search_combined_with_status_filter(
     await client.post(
         "/api/tasks",
         json={"title": "Deploy v2", "status": "todo"},
-        headers=auth(owner_token),
-    )
+        headers=auth(owner_token),    )
 
     resp = await client.get(
         "/api/tasks?search=deploy&status=done", headers=auth(owner_token)
     )
     assert resp.status_code == 200
-    tasks = resp.json()
+    tasks = resp.json()["items"]
     assert len(tasks) == 1
     assert tasks[0]["title"] == "Deploy v1"
+
+
+# ── Pagination ───────────────────────────────────────────────────────────────
+
+
+@pytest.mark.asyncio
+async def test_pagination_defaults(client: AsyncClient, owner_token: str):
+    """Default page=1, page_size=10. Response includes pagination metadata."""
+    await client.post(
+        "/api/tasks", json={"title": "Task 1"}, headers=auth(owner_token)
+    )
+
+    resp = await client.get("/api/tasks", headers=auth(owner_token))
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["page"] == 1
+    assert body["page_size"] == 10
+    assert body["has_next"] is False
+    assert len(body["items"]) == 1
+
+
+@pytest.mark.asyncio
+async def test_pagination_has_next_true(client: AsyncClient, owner_token: str):
+    """When more items exist than page_size, has_next should be True."""
+    for i in range(4):
+        await client.post(
+            "/api/tasks",
+            json={"title": f"Task {i}"},
+            headers=auth(owner_token),
+        )
+
+    resp = await client.get(
+        "/api/tasks?page=1&page_size=3", headers=auth(owner_token)
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert len(body["items"]) == 3
+    assert body["has_next"] is True
+    assert body["page"] == 1
+
+
+@pytest.mark.asyncio
+async def test_pagination_last_page_has_next_false(
+    client: AsyncClient, owner_token: str
+):
+    """The last page should have has_next=False."""
+    for i in range(4):
+        await client.post(
+            "/api/tasks",
+            json={"title": f"Task {i}"},
+            headers=auth(owner_token),
+        )
+
+    resp = await client.get(
+        "/api/tasks?page=2&page_size=3", headers=auth(owner_token)
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert len(body["items"]) == 1
+    assert body["has_next"] is False
+    assert body["page"] == 2
+
+
+@pytest.mark.asyncio
+async def test_pagination_exact_boundary(client: AsyncClient, owner_token: str):
+    """When items == page_size exactly, has_next should be False."""
+    for i in range(3):
+        await client.post(
+            "/api/tasks",
+            json={"title": f"Task {i}"},
+            headers=auth(owner_token),
+        )
+
+    resp = await client.get(
+        "/api/tasks?page=1&page_size=3", headers=auth(owner_token)
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert len(body["items"]) == 3
+    assert body["has_next"] is False
+
+
+@pytest.mark.asyncio
+async def test_pagination_empty_page_beyond_data(
+    client: AsyncClient, owner_token: str
+):
+    """Requesting a page beyond available data returns empty items."""
+    await client.post(
+        "/api/tasks", json={"title": "Only task"}, headers=auth(owner_token)
+    )
+
+    resp = await client.get(
+        "/api/tasks?page=5&page_size=10", headers=auth(owner_token)
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert len(body["items"]) == 0
+    assert body["has_next"] is False
+
+
+@pytest.mark.asyncio
+async def test_pagination_with_filters(client: AsyncClient, owner_token: str):
+    """Pagination works correctly combined with status and search filters."""
+    for i in range(5):
+        await client.post(
+            "/api/tasks",
+            json={"title": f"Deploy task {i}", "status": "todo"},
+            headers=auth(owner_token),
+        )
+    await client.post(
+        "/api/tasks",
+        json={"title": "Unrelated done task", "status": "done"},
+        headers=auth(owner_token),
+    )
+
+    resp = await client.get(
+        "/api/tasks?search=deploy&status=todo&page=1&page_size=3",
+        headers=auth(owner_token),
+    )
+    assert resp.status_code == 200
+    body = resp.json()
+    assert len(body["items"]) == 3
+    assert body["has_next"] is True
+
+    resp2 = await client.get(
+        "/api/tasks?search=deploy&status=todo&page=2&page_size=3",
+        headers=auth(owner_token),
+    )
+    body2 = resp2.json()
+    assert len(body2["items"]) == 2
+    assert body2["has_next"] is False
