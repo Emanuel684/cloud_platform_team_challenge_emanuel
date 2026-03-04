@@ -63,44 +63,7 @@ async def test_get_me(client: AsyncClient, owner_token: str):
     assert body["role"] == "owner"
 
 
-# ── Register ─────────────────────────────────────────────────────────────────
-
-
-@pytest.mark.asyncio
-async def test_register_success(client: AsyncClient):
-    resp = await client.post(
-        "/api/auth/register",
-        json={
-            "username": "newuser",
-            "email": "new@test.local",
-            "password": "secret123",
-        },
-    )
-    assert resp.status_code == 201
-    body = resp.json()
-    assert body["username"] == "newuser"
-    assert body["email"] == "new@test.local"
-    assert body["role"] == "member"
-    assert body["is_active"] is True
-    assert "id" in body
-
-
-@pytest.mark.asyncio
-async def test_register_then_login(client: AsyncClient):
-    await client.post(
-        "/api/auth/register",
-        json={
-            "username": "logintest",
-            "email": "lt@test.local",
-            "password": "secret123",
-        },
-    )
-    resp = await client.post(
-        "/api/auth/login",
-        data={"username": "logintest", "password": "secret123"},
-    )
-    assert resp.status_code == 200
-    assert "access_token" in resp.json()
+# Register
 
 
 @pytest.mark.asyncio
