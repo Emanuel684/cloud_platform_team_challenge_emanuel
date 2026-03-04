@@ -25,6 +25,22 @@ router = APIRouter(prefix="/api/tasks", tags=["tasks"])
 
 
 def _task_to_out(task: Task) -> TaskOut:
+    """Convert a Task ORM instance to the API response model `TaskOut`.
+
+    This helper resolves task membership relationships into a list of
+    `AssignedUser` items and returns a Pydantic `TaskOut` instance that is
+    safe to serialize in API responses.
+
+    Args:
+        task: The SQLAlchemy `Task` instance loaded with related members.
+
+    Returns:
+        TaskOut: A Pydantic model representing the task and its metadata.
+
+    Example:
+        >>> out = _task_to_out(task)
+        >>> out.id == task.id
+    """
     assigned = [
         AssignedUser(id=m.user.id, username=m.user.username) for m in task.members
     ]
@@ -42,6 +58,22 @@ def _task_to_out(task: Task) -> TaskOut:
 
 
 async def _get_task_or_404(task_id: int, db: AsyncSession) -> Task:
+    """Fetch a task by id, raising 404 if it does not exist.
+
+    Performs a database query that eagerly loads task membership and user
+    relationships so callers receive a fully-populated object for further
+    permission checks or serialization.
+
+    Args:
+        task_id: Integer primary key of the task to fetch.
+        db: AsyncSession used to run the query.
+
+    Returns:
+        Task: The requested Task ORM instance.
+
+    Raises:
+        fastapi.HTTPException: 404 Not Found when the task cannot be found.
+    """
     result = await db.execute(
         select(Task)
         .options(selectinload(Task.members).selectinload(TaskMember.user))
@@ -56,7 +88,18 @@ async def _get_task_or_404(task_id: int, db: AsyncSession) -> Task:
 
 
 def _check_task_access(task: Task, user: User) -> None:
-    """Raise 403 if a member-role user does not own or is not assigned to the task."""
+    """Enforce read access rules for a task.
+
+    Owners have unrestricted access. Members may access a task only when
+    they are the creator or have been assigned to it.
+
+    Args:
+        task: The Task being accessed.
+        user: The authenticated User performing the request.
+
+    Raises:
+        fastapi.HTTPException: 403 Forbidden when access is denied.
+    """
     if user.role == UserRole.owner:
         return
     is_assigned = any(m.user_id == user.id for m in task.members)
@@ -67,7 +110,18 @@ def _check_task_access(task: Task, user: User) -> None:
 
 
 def _check_task_edit(task: Task, user: User) -> None:
-    """Raise 403 if a member-role user does not own the task."""
+    """Enforce edit/delete permission rules for a task.
+
+    Owners may modify any task. Members may modify only tasks they created.
+
+    Args:
+        task: The Task being modified.
+        user: The authenticated User attempting the modification.
+
+    Raises:
+        fastapi.HTTPException: 403 Forbidden when the user is not allowed to
+            edit or delete the given task.
+    """
     if user.role == UserRole.owner:
         return
     if task.creator_id != user.id:
@@ -77,7 +131,7 @@ def _check_task_edit(task: Task, user: User) -> None:
         )
 
 
-# ── List ─────────────────────────────────────────────────────────────────────
+# List
 
 
 @router.get("", response_model=PaginatedTasksOut)
@@ -89,13 +143,26 @@ async def list_tasks(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> PaginatedTasksOut:
-    """
-    List tasks with pagination.
-    - Owners see all tasks.
-    - Members see only tasks they created or are assigned to.
-    - Supports optional ?status=, ?search=, ?page=, and ?page_size= params.
-    - Uses limit+1 strategy: fetches page_size+1 rows to detect if a next page exists,
-      without running a separate COUNT query.
+    """List tasks with optional filtering and pagination.
+
+    Exposes the task listing endpoint. Behavior is role-aware: owners see all
+    tasks while members see only tasks they created or are assigned to.
+
+    Args:
+        status_filter: Optional TaskStatus to filter by (query param `status`).
+        search: Optional case-insensitive substring search applied to titles.
+        page: One-based page number to return.
+        page_size: Number of items per page (maximum enforced by the query).
+        current_user: The authenticated user (provided by dependency).
+        db: AsyncSession for DB operations.
+
+    Returns:
+        PaginatedTasksOut: A page of TaskOut items and metadata describing
+            whether additional pages exist.
+
+    Notes:
+        - Uses a limit+1 fetch strategy to determine whether a next page
+          exists without running a COUNT(*) query.
     """
     query = select(Task).options(
         selectinload(Task.members).selectinload(TaskMember.user)
@@ -132,7 +199,7 @@ async def list_tasks(
     )
 
 
-# ── Create ────────────────────────────────────────────────────────────────────
+# Create ────────────────────────────────────────────────────────────────────
 
 
 @router.post("", response_model=TaskOut, status_code=status.HTTP_201_CREATED)
@@ -141,6 +208,24 @@ async def create_task(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> TaskOut:
+    """Create a new task and optionally assign users to it.
+
+    The endpoint creates the Task record, validates any provided
+    `assigned_user_ids` exist, and persists TaskMember rows for assignments.
+
+    Args:
+        payload: TaskCreate payload containing title, description, status,
+            due_date and assigned_user_ids.
+        current_user: The authenticated user that will be set as the creator.
+        db: AsyncSession used for DB operations.
+
+    Returns:
+        TaskOut: The created task with resolved assigned users.
+
+    Raises:
+        fastapi.HTTPException: 422 Unprocessable Entity when any referenced
+            assigned user id does not exist.
+    """
     task = Task(
         title=payload.title,
         description=payload.description,
@@ -169,7 +254,7 @@ async def create_task(
     return _task_to_out(task)
 
 
-# ── Read ──────────────────────────────────────────────────────────────────────
+# Read ─
 
 
 @router.get("/{task_id}", response_model=TaskOut)
@@ -178,12 +263,27 @@ async def get_task(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> TaskOut:
+    """Retrieve a single task by id, enforcing access control.
+
+    Args:
+        task_id: The id of the requested task.
+        current_user: The authenticated user used for permission checks.
+        db: AsyncSession for DB access.
+
+    Returns:
+        TaskOut: The requested task.
+
+    Raises:
+        fastapi.HTTPException: 404 Not Found when the task does not exist.
+        fastapi.HTTPException: 403 Forbidden when the user is not allowed to
+            view the task.
+    """
     task = await _get_task_or_404(task_id, db)
     _check_task_access(task, current_user)
     return _task_to_out(task)
 
 
-# ── Update ────────────────────────────────────────────────────────────────────
+# Update ────────────────────────────────────────────────────────────────────
 
 
 @router.put("/{task_id}", response_model=TaskOut)
@@ -193,6 +293,27 @@ async def update_task(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> TaskOut:
+    """Update an existing task's fields and assignments.
+
+    Supports partial updates: only fields present in the payload will be
+    applied. When `assigned_user_ids` is provided it replaces the existing
+    assignment set.
+
+    Args:
+        task_id: The id of the task to update.
+        payload: TaskUpdate payload with optional fields.
+        current_user: Authenticated user performing the update.
+        db: AsyncSession for DB operations.
+
+    Returns:
+        TaskOut: The updated task with assignments resolved.
+
+    Raises:
+        fastapi.HTTPException: 403 Forbidden when the user is not allowed to
+            edit the task.
+        fastapi.HTTPException: 422 Unprocessable Entity when any assigned
+            user id does not exist.
+    """
     task = await _get_task_or_404(task_id, db)
     _check_task_edit(task, current_user)
 
@@ -232,7 +353,7 @@ async def update_task(
     return _task_to_out(task)
 
 
-# ── Delete ────────────────────────────────────────────────────────────────────
+# Delete ────────────────────────────────────────────────────────────────────
 
 
 @router.delete("/{task_id}", status_code=status.HTTP_204_NO_CONTENT)
@@ -241,6 +362,21 @@ async def delete_task(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> None:
+    """Delete a task if the user has permission.
+
+    Args:
+        task_id: The id of the task to delete.
+        current_user: Authenticated user performing the deletion.
+        db: AsyncSession used for DB operations.
+
+    Returns:
+        None: On success the endpoint returns HTTP 204 No Content.
+
+    Raises:
+        fastapi.HTTPException: 404 Not Found when the task does not exist.
+        fastapi.HTTPException: 403 Forbidden when the user is not allowed to
+            delete the task.
+    """
     task = await _get_task_or_404(task_id, db)
     _check_task_edit(task, current_user)
     await db.delete(task)
